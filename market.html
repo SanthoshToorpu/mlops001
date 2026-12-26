@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Curriculum rationale | CodeKerdos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f8f5;color:#192d35;font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:40px 24px 76px}
+header{border-top:3px solid #16695f;padding:18px 0}
+.brand{display:flex;justify-content:space-between;color:#13675d;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+h1,h2,p{margin:0}
+h1{font:normal clamp(35px,6vw,58px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:30px 0 14px}
+header p{max-width:720px;font-size:18px}
+aside{margin-top:16px;color:#4a5e64;font-size:15px}
+nav,summary{display:flex;align-items:center;gap:16px}
+nav{justify-content:space-between;margin:20px 0 12px}
+h2{font-size:21px;letter-spacing:-.03em}
+button,summary{cursor:pointer}
+button{background:none;border:0;color:#12655b;font-size:14px;font-family:inherit;font-weight:600;padding:9px 0}
+button:hover{text-decoration:underline}
+article{background:white;border:1px solid #d7dfdb;border-radius:14px}
+details{position:relative;padding:0 22px}
+details+details{border-top:1px solid #dfe5e2}
+details:not(:last-child):before{content:"";position:absolute;left:40px;top:38px;bottom:-40px;width:1px;background:#cedbd6}
+summary{list-style:none;font-weight:600;font-size:18px;line-height:1.35;padding:19px 0}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{color:#116358}
+summary:after{content:"";width:8px;height:8px;flex:none;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 6px 4px auto}
+details[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+i{position:relative;flex:none;border-radius:50%;background:#edf3f0;color:#136358;width:37px;text-align:center;font:600 14px/37px system-ui}
+details[open] i{background:#136358;color:white}
+section{padding:0 12px 24px 53px}
+h3{margin:0;font-size:14px;color:#136358}
+ul{margin:6px 0 18px;padding-left:20px}
+li{padding:2px 0}
+li::marker{color:#538880}
+footer{background:#f1f6f3;border-radius:8px;padding:15px 18px}
+footer p+h3{margin-top:12px}
+@media(max-width:600px){main{padding:22px 12px}summary{font-size:16px;gap:10px}details{padding:0 12px}details:not(:last-child):before{display:none}section{padding:0 0 18px}.brand{font-size:10px}header p{font-size:16px}footer{padding:12px}}
+@media print{body{background:white;font-size:10pt}main{padding:0}button,summary:after,details:before{display:none}details{break-inside:avoid}details::details-content{content-visibility:visible}summary{padding:10px 0}section{padding-bottom:12px}article{border:0}}
+
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.card{padding:22px;background:white;border:1px solid #d7dfdb;border-radius:14px}
+h2{margin:34px 0 12px}h3{font-size:17px;margin-bottom:6px}
+p+p{margin-top:12px}a{color:#116358;text-underline-offset:3px}
+.band{display:flex;gap:3px;height:32px;margin:20px 0;border-radius:5px;overflow:hidden}
+.band span{flex:1;background:var(--c);color:white;text-align:center;font-weight:600;line-height:32px}
+.key{display:flex;align-items:center;gap:9px;margin:9px 0;font-size:15px}
+.key:before{content:"";background:var(--c);height:11px;width:11px;border-radius:3px}
+.key b{margin-left:auto}aside{font-size:14px}
+article section{padding-top:0}article summary{font-size:16px}
+.sources details:before{display:none}.sources summary{padding:12px 0;font-size:15px}
+.sources section{padding:0 0 15px}.sources{margin-top:15px}
+select{width:100%;padding:10px;font:inherit;border:1px solid #adc4bd;border-radius:7px;background:white;color:inherit}
+label{display:block;margin:20px 0 6px;font-weight:600}
+footer{margin-top:22px}nav{margin-top:0}nav h2{margin:0}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.card{padding:16px}}
+@media print{.band,.key{print-color-adjust:exact}.card{break-inside:avoid}select,label{display:none}}
+</style></head><body><main>
+<header><div class="brand"><span>CodeKerdos</span><span>Course design</span></div>
+<h1>Why these eight classes?</h1>
+<p>When an API returns a prediction, can the engineer on call tell which training run produced it? That question connects the first Iris example to the final Kubernetes deployment.</p>
+<aside><a href="./">View the MLOps Fundamentals curriculum →</a></aside></header>
+<nav><h2>Course design and market comparison</h2></nav>
+<div class="grid"><div class="card"><h3>How the eight classes fit together</h3><div class="band" aria-hidden="true"><span style="--c:#344f65">1</span><span style="--c:#344f65">2</span><span style="--c:#397e85">3</span><span style="--c:#397e85">4</span><span style="--c:#73569a">5</span><span style="--c:#73569a">6</span><span style="--c:#73569a">7</span><span style="--c:#14624e">8</span></div><div class="key" style="--c:#344f65">Model basics and tracking<b>2</b></div><div class="key" style="--c:#397e85">Serving and Kubernetes<b>2</b></div><div class="key" style="--c:#73569a">Kubeflow Pipelines<b>3</b></div><div class="key" style="--c:#14624e">Project demo and LLMOps<b>1</b></div><aside>Each block represents one class. Classes 5–7 move from reading a pipeline to running it and making a release decision.</aside></div><div class="card"><h3>Kubeflow in 30 course listings</h3><div class="band" aria-hidden="true"><span style="--c:#344f65;flex:15">15</span><span style="--c:#397e85;flex:6">6</span><span style="--c:#73569a;flex:5">5</span><span style="--c:#14624e;flex:4">4</span></div><div class="key" style="--c:#344f65">No visible mention<b>15</b></div><div class="key" style="--c:#397e85">Mention or comparison<b>6</b></div><div class="key" style="--c:#73569a">Specific pipeline activity<b>5</b></div><div class="key" style="--c:#14624e">Toolkit or course focus<b>4</b></div><aside>Nine listings describe a specific pipeline activity or a broader Kubeflow focus. The other 21 give less detail or make no visible mention.</aside></div></div>
+<h2>What other courses offer</h2>
+<div class="card"><h3>For engineers moving from DevOps to ML</h3>
+<p><a href="https://kodekloud.com/courses/devops-to-mlops">KodeKloud DevOps to MLOps</a> covers FastAPI, Docker and Kubernetes, with Argo Workflows for orchestration. Here, engineers use those familiar deployment skills to trace a model through Kubeflow Pipelines.</p>
+<hr style="border:0;border-top:1px solid #d7dfdb;margin:20px 0">
+<h3>For learners who already know machine learning</h3>
+<p><a href="https://kodekloud.com/courses/mlops-for-aiops-build-track-and-orchestrate-ai-models-with-mlflow-kubeflow">KodeKloud’s MLflow and Kubeflow course</a> assumes ML fundamentals. <a href="https://datatalks.club/courses/mlops-zoomcamp">MLOps Zoomcamp</a> starts with a trained model. Our first two classes cover that starting ground, including how to judge a model on data it has never seen.</p>
+<hr style="border:0;border-top:1px solid #d7dfdb;margin:20px 0">
+<h3>For teams choosing a pipeline platform</h3>
+<p><a href="https://www.coursera.org/specializations/machine-learning-operations-mlops-on-google-cloud">Google Cloud’s MLOps specialization</a> uses the Kubeflow SDK in a cloud workflow. <a href="https://livingdevops.com/courses/8-week-mlops-aiops-bootcamp-on-aws-real-world-projects/">Living DevOps</a> compares Kubeflow Pipelines with Argo. Here, learners work on a shared standalone installation and follow one project through a rerun.</p></div>
+<h2>Why each class is here</h2>
+<p>The two extra classes beyond a six-class outline give learners separate chances to read a pipeline and debug a small example before they put the Iris model into it.</p>
+<nav><span>Class by class</span><button hidden type="button">Expand all</button></nav><article><details open><summary><i aria-label="Class 1">01</i>How a model makes a prediction</summary><section><h3>Start with a single request</h3><p>A flower has four measurements and one species label. Hiding the label makes the difference between training and prediction visible before anyone writes an API.</p></section></details>
+<details ><summary><i aria-label="Class 2">02</i>Training and experiment tracking with MLflow</summary><section><h3>Give the model a history</h3><p>Two training runs can produce different results. Keeping the test rows fixed makes the comparison fair. MLflow records which settings produced the file we choose to serve.</p></section></details>
+<details ><summary><i aria-label="Class 3">03</i>Serving predictions with FastAPI and Docker</summary><section><h3>Set a reference for deployment</h3><p>The same input should produce the same answer locally and in Docker. Testing both paths gives us a known result to check when the service moves to Kubernetes.</p></section></details>
+<details ><summary><i aria-label="Class 4">04</i>Deploying the API on Kubernetes</summary><section><h3>Separate availability from correctness</h3><p>Replacing a Pod shows that Kubernetes can recover the service. Repeating the prediction and checking the image tag tells us whether it recovered the right version.</p></section></details>
+<details ><summary><i aria-label="Class 5">05</i>Where Kubeflow Pipelines fits</summary><section><h3>Read the graph before writing code</h3><p>Learners already know containers. Tracing one output through a compiled pipeline connects that knowledge to task dependencies. A shared installation keeps the focus on the workflow.</p></section></details>
+<details ><summary><i aria-label="Class 6">06</i>Building and debugging a two-step pipeline</summary><section><h3>Make the first failure easy to diagnose</h3><p>A two-step greeting has an obvious expected result. When it fails, learners can focus on the task logs and the data passed between steps without also debugging model training.</p></section></details>
+<details ><summary><i aria-label="Class 7">07</i>Versioning and releasing the Iris model</summary><section><h3>Connect the experiment to the release</h3><p>The Iris project now needs a release decision. Comparing the new score with a baseline gives learners a reason to accept or reject a model. The run ID, registry version and image tag show exactly what to restore.</p></section></details>
+<details ><summary><i aria-label="Class 8">08</i>Project demo and introduction to LLMOps</summary><section><h3>Test what transfers to LLMOps</h3><p>After demonstrating the Iris service, learners compare two prompts on the same questions. The habit of versioning and testing carries over. Judging a free-text answer also requires checking its meaning, cost and response time.</p></section></details>
+</article><footer><h3>What the project demonstrates</h3>
+<p>One small dataset makes it practical to repeat a request at each stage and spot where the result changed. The final demonstration covers model traceability and release decisions. Large-scale data processing, cluster administration and long-term drift monitoring fall outside this project.</p></footer>
+<h2>Course comparison</h2><p>The December 2026 review covered 30 selected public listings, including related courses from the same providers. Each listing appears once, grouped by the most specific Kubeflow coverage visible in its outline. A dedicated course takes precedence over a single exercise.</p>
+<aside>Public outlines can omit paid lessons. These counts describe the sample and cannot establish market share, demand or teaching quality.</aside>
+<label for="filter">Filter by Kubeflow coverage</label><select id="filter"><option value="">All 30 listings</option><option value="0">No visible mention (15)</option><option value="1">Mention or comparison (6)</option><option value="2">Specific pipeline activity (5)</option><option value="3">Toolkit or course focus (4)</option></select><article class="sources"><details data-group="0"><summary>KodeKloud Fundamentals of MLOps</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://kodekloud.com/courses/fundamentals-of-mlops">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>KodeKloud DevOps to MLOps</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://kodekloud.com/courses/devops-to-mlops">View course source ↗</a></p></section></details>
+<details data-group="3"><summary>KodeKloud KubeFlow</summary><section><h3>Toolkit or course focus</h3><p>Yes, full platform</p><p><a href="https://kodekloud.com/courses/kubeflow">View course source ↗</a></p></section></details>
+<details data-group="2"><summary>KodeKloud MLflow and Kubeflow for AIOps</summary><section><h3>Specific pipeline activity</h3><p>Yes, Pipelines</p><p><a href="https://kodekloud.com/courses/mlops-for-aiops-build-track-and-orchestrate-ai-models-with-mlflow-kubeflow">View course source ↗</a></p></section></details>
+<details data-group="2"><summary>KodeKloud 100 Days of MLOps</summary><section><h3>Specific pipeline activity</h3><p>One late day</p><p><a href="https://kodekloud.com/100-days-of-mlops">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>Coursera Hands-On MLOps Fundamentals, KodeKloud</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://www.coursera.org/specializations/fundamentals-of-mlops">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>MLOps Zoomcamp</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://datatalks.club/courses/mlops-zoomcamp">View course source ↗</a></p></section></details>
+<details data-group="1"><summary>Made With ML</summary><section><h3>Mention or comparison</h3><p>Named, not labbed</p><p><a href="https://madewithml.com/courses/mlops/">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>Full Stack Deep Learning 2022</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://fullstackdeeplearning.com/course/2022/">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>DeepLearning.AI Machine Learning in Production</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://www.deeplearning.ai/courses/machine-learning-in-production/">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>Duke MLOps specialization</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://www.coursera.org/specializations/mlops-machine-learning-duke">View course source ↗</a></p></section></details>
+<details data-group="2"><summary>Google Cloud MLOps specialization</summary><section><h3>Specific pipeline activity</h3><p>KFP SDK on Google Cloud</p><p><a href="https://www.coursera.org/specializations/machine-learning-operations-mlops-on-google-cloud">View course source ↗</a></p></section></details>
+<details data-group="3"><summary>Linux Foundation LFS147</summary><section><h3>Toolkit or course focus</h3><p>Yes, full toolkit story</p><p><a href="https://training.linuxfoundation.org/training/introduction-to-ai-ml-toolkits-with-kubeflow-lfs147/">View course source ↗</a></p></section></details>
+<details data-group="1"><summary>Udemy MLOps Zero to Hero</summary><section><h3>Mention or comparison</h3><p>Named in the description. Lecture list not fully visible</p><p><a href="https://www.udemy.com/course/mlops-zero-to-hero/">View course source ↗</a></p></section></details>
+<details data-group="1"><summary>Udemy Ultimate DevOps to MLOps Bootcamp</summary><section><h3>Mention or comparison</h3><p>Mentioned as one DAG option. No Kubeflow lab section printed</p><p><a href="https://www.udemy.com/course/devops-to-mlops-bootcamp/">View course source ↗</a></p></section></details>
+<details data-group="1"><summary>Living DevOps 8-week MLOps and AIOps</summary><section><h3>Mention or comparison</h3><p>Compared with Argo. No Kubeflow-only lab printed</p><p><a href="https://livingdevops.com/courses/8-week-mlops-aiops-bootcamp-on-aws-real-world-projects/">View course source ↗</a></p></section></details>
+<details data-group="3"><summary>360DigiTMG MLOps with Kubeflow</summary><section><h3>Toolkit or course focus</h3><p>Yes, core product</p><p><a href="https://360digitmg.com/india/mlops-with-kubeflow-training">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>AWS SageMaker MLOps workshop</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://catalog.workshops.aws/mlops-from-idea-to-production/en-US">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>Board Infinity MLOps and LLMOps</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://www.coursera.org/learn/mlops-and-llmops-deploying-and-scaling-ai-in-production">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>LLM Zoomcamp</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://datatalks.club/courses/llm-zoomcamp">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>Udemy Complete MLOps Bootcamp, Krish Naik</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://www.udemy.com/course/complete-mlops-bootcamp-with-10-end-to-end-ml-projects/">View course source ↗</a></p></section></details>
+<details data-group="2"><summary>Udemy Beginner to Advanced MLOps on GCP</summary><section><h3>Specific pipeline activity</h3><p>Yes. Local Minikube lab inside a 54-hour course</p><p><a href="https://www.udemy.com/course/mastering-advanced-mlops-on-gcp-cicd-kubernetes-kubeflow/">View course source ↗</a></p></section></details>
+<details data-group="2"><summary>Udemy Real-world End to End MLOps on Google Cloud, Sid Raghunath</summary><section><h3>Specific pipeline activity</h3><p>Yes, on Vertex AI</p><p><a href="https://www.udemy.com/course/machine-learning-ops-on-google-cloud-real-world-data-science/">View course source ↗</a></p></section></details>
+<details data-group="3"><summary>Udemy KubeFlow Bootcamp, Jose Portilla</summary><section><h3>Toolkit or course focus</h3><p>Yes, on Google Cloud</p><p><a href="https://www.udemy.com/course/kubeflow-bootcamp/">View course source ↗</a></p></section></details>
+<details data-group="1"><summary>Udacity Machine Learning DevOps Engineer</summary><section><h3>Mention or comparison</h3><p>Touched on, not the lab</p><p><a href="https://www.udacity.com/course/machine-learning-dev-ops-engineer-nanodegree--nd0821">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>Udemy Azure Machine Learning and MLOps, Mohammad Ghodratigohar</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://www.udemy.com/course/azure-machine-learning-mlops-mg/">View course source ↗</a></p></section></details>
+<details data-group="1"><summary>Udemy MLOps Fundamentals, Azure demo, J Garg</summary><section><h3>Mention or comparison</h3><p>Named in a comparison lecture</p><p><a href="https://www.udemy.com/course/mlops-course/">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>Udemy MLflow in Action, J Garg</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://www.udemy.com/course/mlflow-course/">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>Udemy LLMOps Masterclass 2026, Manifold AI Learning</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://www.udemy.com/course/llmops-masterclass-generative-ai-mlops-aiops/">View course source ↗</a></p></section></details>
+<details data-group="0"><summary>Udemy MLOps Bootcamp, Manifold AI Learning</summary><section><h3>No visible mention</h3><p>The reviewed outline did not name Kubeflow.</p><p><a href="https://www.udemy.com/course/mlops-bootcamp-mastering-ai-operations-for-success-aiops/">View course source ↗</a></p></section></details>
+</article></main><script>
+const filter=document.querySelector('select');
+filter.onchange=()=>document.querySelectorAll('.sources details').forEach(el=>{el.hidden=filter.value!==''&&el.dataset.group!==filter.value});
+
+const classes=[...document.querySelectorAll('article:not(.sources) details')],button=document.querySelector('button');
+const expanded=()=>classes.every(item=>item.open);
+function refresh(){button.textContent=expanded()?'Collapse all':'Expand all'}
+button.hidden=false;
+button.onclick=()=>{const open=!expanded();classes.forEach(item=>item.open=open);refresh()};
+classes.forEach(item=>item.addEventListener('toggle',refresh));
+let previous;
+window.onbeforeprint=()=>{previous=classes.map(item=>item.open);classes.forEach(item=>item.open=true)};
+window.onafterprint=()=>{if(previous)classes.forEach((item,n)=>item.open=previous[n])};
+</script></body></html>
+

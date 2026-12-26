@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MLOps Fundamentals | CodeKerdos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f8f5;color:#192d35;font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:40px 24px 76px}
+header{border-top:3px solid #16695f;padding:18px 0}
+.brand{display:flex;justify-content:space-between;color:#13675d;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+h1,h2,p{margin:0}
+h1{font:normal clamp(35px,6vw,58px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:30px 0 14px}
+header p{max-width:720px;font-size:18px}
+aside{margin-top:16px;color:#4a5e64;font-size:15px}
+nav,summary{display:flex;align-items:center;gap:16px}
+nav{justify-content:space-between;margin:20px 0 12px}
+h2{font-size:21px;letter-spacing:-.03em}
+button,summary{cursor:pointer}
+button{background:none;border:0;color:#12655b;font-size:14px;font-family:inherit;font-weight:600;padding:9px 0}
+button:hover{text-decoration:underline}
+article{background:white;border:1px solid #d7dfdb;border-radius:14px}
+details{position:relative;padding:0 22px}
+details+details{border-top:1px solid #dfe5e2}
+details:not(:last-child):before{content:"";position:absolute;left:40px;top:38px;bottom:-40px;width:1px;background:#cedbd6}
+summary{list-style:none;font-weight:600;font-size:18px;line-height:1.35;padding:19px 0}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{color:#116358}
+summary:after{content:"";width:8px;height:8px;flex:none;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 6px 4px auto}
+details[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+i{position:relative;flex:none;border-radius:50%;background:#edf3f0;color:#136358;width:37px;text-align:center;font:600 14px/37px system-ui}
+details[open] i{background:#136358;color:white}
+section{padding:0 12px 24px 53px}
+h3{margin:0;font-size:14px;color:#136358}
+ul{margin:6px 0 18px;padding-left:20px}
+li{padding:2px 0}
+li::marker{color:#538880}
+footer{background:#f1f6f3;border-radius:8px;padding:15px 18px}
+footer p+h3{margin-top:12px}
+@media(max-width:600px){main{padding:22px 12px}summary{font-size:16px;gap:10px}details{padding:0 12px}details:not(:last-child):before{display:none}section{padding:0 0 18px}.brand{font-size:10px}header p{font-size:16px}footer{padding:12px}}
+@media print{body{background:white;font-size:10pt}main{padding:0}button,summary:after,details:before{display:none}details{break-inside:avoid}details::details-content{content-visibility:visible}summary{padding:10px 0}section{padding-bottom:12px}article{border:0}}
+</style></head>
+<body><main>
+<header><div class="brand"><span>CodeKerdos</span><span>Course outline</span></div>
+<h1>MLOps Fundamentals</h1>
+<p>Train a model to identify iris flowers, serve predictions on Kubernetes and use Kubeflow Pipelines to repeat the training process. The same project connects all eight classes.</p>
+<aside>For DevOps engineers and SREs familiar with Docker and basic Kubernetes. No prior experience training models is required.</aside></header>
+<nav><h2>Course content</h2><button hidden type="button">Expand all</button></nav>
+<article>
+<details open>
+<summary><i aria-label="Class 1">01</i>How a model makes a prediction</summary>
+<section><h3>Topics covered</h3>
+<ul><li>The Iris dataset and its three flower species</li>
+<li>Features and labels in a single row</li>
+<li>How a classifier learns from labelled examples</li>
+<li>Training, evaluation and prediction</li>
+<li>The training script, saved model and prediction service</li></ul>
+<footer><h3>Hands-on</h3><p>Hide the species in one row. Pass the four measurements to a sample classifier and compare its prediction with the actual species.</p>
+<h3>Outcome</h3><p>Explain which values the service needs for a prediction and why training also needs the correct answer.</p></footer></section>
+</details>
+<details>
+<summary><i aria-label="Class 2">02</i>Training and experiment tracking with MLflow</summary>
+<section><h3>Topics covered</h3>
+<ul><li>Splitting data into training and test sets</li>
+<li>Training a classifier with scikit-learn</li>
+<li>Reading test accuracy and inspecting mistakes</li>
+<li>Saving and reloading a trained model</li>
+<li>Logging parameters, metrics and artifacts in MLflow</li>
+<li>Repeating an experiment from a Python script</li></ul>
+<footer><h3>Hands-on</h3><p>Train the Iris classifier twice with different settings. Keep the test rows fixed, compare both runs in MLflow and reload the selected model.</p>
+<h3>Outcome</h3><p>Find the selected run, report its test accuracy and use its saved model to make a prediction.</p></footer></section>
+</details>
+<details>
+<summary><i aria-label="Class 3">03</i>Serving predictions with FastAPI and Docker</summary>
+<section><h3>Topics covered</h3>
+<ul><li>Loading the model when the API starts</li>
+<li>Defining the four input fields and validating requests</li>
+<li>Health checks with GET /health</li>
+<li>Predictions with POST /predict</li>
+<li>Packaging the API, dependencies and model in a Docker image</li></ul>
+<footer><h3>Hands-on</h3><p>Send the same flower measurements to the local API and the container. Then leave out one field and inspect the validation error.</p>
+<h3>Outcome</h3><p>Run the container, verify that its prediction matches the local result and identify a malformed request.</p></footer></section>
+</details>
+<details>
+<summary><i aria-label="Class 4">04</i>Deploying the API on Kubernetes</summary>
+<section><h3>Topics covered</h3>
+<ul><li>Making a local image available to kind or minikube</li>
+<li>Managing replicas with a Deployment</li>
+<li>Routing requests through a Service</li>
+<li>Inspecting Pod status and logs</li>
+<li>Linking an image tag to a model version</li></ul>
+<footer><h3>Hands-on</h3><p>Deploy the API, scale it to two replicas and remove one Pod. Watch Kubernetes replace it, then repeat the prediction through the Service.</p>
+<h3>Outcome</h3><p>Verify recovery and identify the image and model version behind the running API.</p></footer></section>
+</details>
+<details>
+<summary><i aria-label="Class 5">05</i>Where Kubeflow Pipelines fits</summary>
+<section><h3>Topics covered</h3>
+<ul><li>From a training script to a sequence of tasks</li>
+<li>The roles of Kubeflow Notebooks, Trainer and Pipelines</li>
+<li>Standalone Kubeflow Pipelines on a shared cluster</li>
+<li>Components, container images and task dependencies</li>
+<li>Parameters and artifacts passed between steps</li></ul>
+<footer><h3>Hands-on</h3><p>Read a small compiled pipeline alongside its graph. Match a task to its container command and trace its output to the next task.</p>
+<h3>Outcome</h3><p>Explain what runs on the cluster and which input the second step needs before it can start.</p></footer></section>
+</details>
+<details>
+<summary><i aria-label="Class 6">06</i>Building and debugging a two-step pipeline</summary>
+<section><h3>Topics covered</h3>
+<ul><li>Writing Python components with the Kubeflow Pipelines SDK</li>
+<li>Connecting typed inputs and outputs</li>
+<li>Compiling a pipeline to YAML</li>
+<li>Testing locally and submitting to the shared cluster</li>
+<li>Reading the run graph and task logs</li></ul>
+<footer><h3>Hands-on</h3><p>Build a pipeline that prepares a name and passes it to a greeting step. Introduce an error, locate the failed task in the logs and rerun the corrected pipeline.</p>
+<h3>Outcome</h3><p>Produce a pipeline YAML file and a successful cluster run with a visible output from each step.</p></footer></section>
+</details>
+<details>
+<summary><i aria-label="Class 7">07</i>Versioning and releasing the Iris model</summary>
+<section><h3>Topics covered</h3>
+<ul><li>Turning training and scoring into pipeline components</li>
+<li>Comparing test accuracy against a baseline</li>
+<li>Registering a model version in MLflow</li>
+<li>Mapping the pipeline run to a model version and image tag</li>
+<li>Updating a Deployment and rolling back a release</li></ul>
+<footer><h3>Hands-on</h3><p>Run the Iris pipeline and deploy the accepted model. Change one training parameter and rerun. Compare the scores before deciding whether to roll out the new image.</p>
+<h3>Outcome</h3><p>Trace a live prediction to its training run and identify the image to restore if the release needs to be reversed.</p></footer></section>
+</details>
+<details>
+<summary><i aria-label="Class 8">08</i>Project demo and introduction to LLMOps</summary>
+<section><h3>Topics covered</h3>
+<ul><li>Walking through the Iris project from training to serving</li>
+<li>Monitoring availability, latency and unexpected predictions</li>
+<li>Tracking the prompt and language model version</li>
+<li>Comparing responses against a fixed set of questions</li>
+<li>Evaluating answer quality, latency and cost</li></ul>
+<footer><h3>Hands-on</h3><p>Demonstrate a prediction and a pipeline rerun or rollback. Then compare two support prompts on the same three questions and flag any incorrect advice.</p>
+<h3>Outcome</h3><p>Present the working Iris service and use a specific test result to explain whether a prompt change is ready to ship.</p></footer></section>
+</details>
+</article></main>
+<script>
+const classes=[...document.querySelectorAll('details')],button=document.querySelector('button');
+const expanded=()=>classes.every(item=>item.open);
+function refresh(){button.textContent=expanded()?'Collapse all':'Expand all'}
+button.hidden=false;
+button.onclick=()=>{const open=!expanded();classes.forEach(item=>item.open=open);refresh()};
+classes.forEach(item=>item.addEventListener('toggle',refresh));
+let previous;
+window.onbeforeprint=()=>{previous=classes.map(item=>item.open);classes.forEach(item=>item.open=true)};
+window.onafterprint=()=>{if(previous)classes.forEach((item,n)=>item.open=previous[n])};
+</script></body></html>
