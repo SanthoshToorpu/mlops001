@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Trace a model release with MLflow</title>
+<link href="study.css" rel="stylesheet"/><script defer="" src="study.js"></script>
+</head><body><main>
+<small class="eyebrow">LESSON 02 / 08   ·   TRACK THE EXPERIMENT</small><h1>Trace a model release with MLflow</h1><div class="brief"><p class="lead">Two files share the same name. One misses every example of a particular species. Which one should go live?</p><a class="watch" href="https://www.youtube.com/watch?v=tVskbekONlw" rel="noopener" target="_blank">▶ Watch first · MLflow from zero · freeCodeCamp ↗</a><p class="hint">Use a separate folder for MLflow. Start with the local workshop. Krish Naik’s project is the second pass.</p><a class="pack" href="../index.html#study-tools">Offline lessons, setup and progress →</a></div><nav aria-label="Lesson contents" class="jump"><b>In this lesson</b><a href="#part-1">Follow one training run</a><a href="#part-2">Compare two runs locally</a><a href="#part-3">Register a candidate and load its exact version</a><a href="#part-4">Connect the lab to real project code</a><a href="#part-5">Questions to practise aloud</a><a href="#part-6">MLflow rehearsal</a></nav>
+<section>
+<h2 id="part-1">Follow one training run</h2>
+<p><a href="https://www.youtube.com/watch?v=tVskbekONlw" rel="noopener" target="_blank">Watch freeCodeCamp from the beginning</a> through 14:32. Then <a href="https://www.youtube.com/watch?v=tVskbekONlw&amp;t=1484s" rel="noopener" target="_blank">jump to storage at 24:44</a>. Pause at 37:07 and draw the two stores from memory.</p>
+<p>Think of a training run as a CI build. Both have an ID, inputs, logs and outputs. A successful build tells you that the code ran. A measured result tells you how the model performed on particular examples.</p>
+<table><thead><tr><th>MLflow term</th><th>In the Iris exercise</th></tr></thead><tbody>
+<tr><td>Experiment</td><td>A folder of related attempts called iris-handoff.</td></tr>
+<tr><td>Run</td><td>One execution with its own ID, start time and status.</td></tr>
+<tr><td>Parameter</td><td>A setting you choose, such as maximum tree depth 2.</td></tr>
+<tr><td>Metric</td><td>A number measured afterwards, such as 28 correct out of 30.</td></tr>
+<tr><td>Tag</td><td>Searchable context, such as the dataset revision or Git commit.</td></tr>
+<tr><td>Artifact</td><td>A stored file such as a confusion matrix or the fitted model.</td></tr>
+<tr><td>Signature</td><td>The model’s input and output schema. Units and business meaning still need documentation.</td></tr>
+</tbody></table>
+<h3>Where does the data go?</h3>
+<aside>Training process → MLflow client → tracking server<br/>↳ Metadata database · IDs, parameters, metrics and tags<br/>↳ Artifact storage · model files, charts and reports</aside>
+<p>In this lab the server handles file transfers. A team might use PostgreSQL for metadata and an object store for artifacts. If you restore only the database, the UI may list the run while downloads fail. Some deployments let clients access storage directly, which changes where credentials are needed.</p>
+<p><a href="https://mlflow.org/docs/latest/ml/tracking/" rel="noopener" target="_blank">Read the MLflow tracking overview</a> · <a href="https://mlflow.org/docs/latest/ml/tracking/quickstart/" rel="noopener" target="_blank">Official first experiment</a></p>
+</section>
+<section>
+<h2 id="part-2">Compare two runs locally</h2>
+<p><a href="https://www.youtube.com/watch?v=tVskbekONlw&amp;t=872s" rel="noopener" target="_blank">Watch local setup, 14:32–24:44</a> and <a href="https://www.youtube.com/watch?v=tVskbekONlw&amp;t=2227s" rel="noopener" target="_blank">manual logging, 37:07–44:43</a>. While watching, identify the line that tells the Python client which server to use.</p>
+<h3>Terminal A · Start a private lab server</h3>
+<p>Open PowerShell in a new empty lab folder. The virtual environment keeps these dependencies separate from the rest of the course. These instructions target MLflow 3. Keep this terminal open.</p>
+<aside>Ready-to-use files · <a href="../lab/compare.py">compare.py</a> and <a href="../lab/verify.py">verify.py</a> are in <code>lab</code>. Copy both to the new MLflow folder. Read the registration step before running verify.py.</aside><pre><code>python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install "mlflow&gt;=3.5,&lt;4" scikit-learn pandas
+.\.venv\Scripts\mlflow.exe server --host 127.0.0.1 --port 5050 --backend-store-uri sqlite:///iris.db --artifacts-destination ./iris-artifacts</code></pre>
+<p>Open the local UI at http://127.0.0.1:5050 after startup. If 5050 is occupied, change the port everywhere in this chapter. Keep the server on loopback. This example does not configure authentication for a shared deployment.</p>
+<h3>Terminal B · Run the comparison</h3>
+<p>Open a second PowerShell window in the same folder. Save this as <code>compare.py</code>. The first block prepares two fitted estimators so you can focus on the tracking calls. We use the same 30 rows for both comparisons and treat them as validation examples.</p>
+<pre><code>import mlflow
+import mlflow.sklearn
+from sklearn.datasets import load_iris
+from sklearn.metrics import accuracy_score, confusion_matrix
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+
+mlflow.set_tracking_uri("http://127.0.0.1:5050")
+mlflow.set_experiment("iris-handoff")
+X, y = load_iris(as_frame=True, return_X_y=True)
+train, valid, train_y, valid_y = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+for depth in [1, 2]:
+    with mlflow.start_run(run_name=f"depth-{depth}") as run:
+        model = DecisionTreeClassifier(max_depth=depth, random_state=42)
+        model.fit(train, train_y)
+        pred = model.predict(valid)
+        mlflow.log_params({"max_depth": depth, "split_seed": 42})
+        mlflow.set_tag("dataset", "sklearn-iris")
+        mlflow.log_metric("validation_accuracy", accuracy_score(valid_y, pred))
+        matrix = confusion_matrix(valid_y, pred)
+        mlflow.log_dict({"counts": matrix.tolist()}, "errors.json")
+        info = mlflow.sklearn.log_model(
+            model, name="iris", input_example=train.head(2)
+        )
+        print(run.info.run_id, info.model_uri, matrix.trace())</code></pre>
+<pre><code>.\.venv\Scripts\python.exe compare.py</code></pre>
+<p>Open <strong>Experiments → iris-handoff</strong>. Select both runs, compare the accuracy column and open <code>errors.json</code> in each run. Find the model link and inspect its input example. In MLflow 3 you can also find the saved models under the experiment’s model view.</p>
+<aside><strong>Checkpoint</strong> · In our earlier local Iris exercise depth 1 got 20/30 correct and depth 2 got 28/30. Your run output is the source of truth. If the results differ, first check the split, seed and package versions. A successful tracking call alone says nothing about model quality.</aside>
+<h3>Read the errors before choosing</h3>
+<p>In the earlier depth-2 run, the tree confused one versicolor with virginica and one virginica with versicolor. Precision asks how many predicted virginicas were correct. Recall asks how many actual virginicas we found. Both happened to be 9/10. Their denominators are different groups.</p>
+<p>For a real comparison, record the dataset snapshot or hash, split definition, code revision and dependencies. Keep an untouched final test set after choosing the candidate. This tiny lab demonstrates the workflow only.</p>
+<p><a href="https://www.youtube.com/watch?v=Kdsp6soqA7o" rel="noopener" target="_blank">StatQuest on confusion matrices</a> · <a href="https://www.youtube.com/watch?v=tVskbekONlw&amp;t=3166s" rel="noopener" target="_blank">Optional autologging comparison at 52:46</a></p>
+</section>
+<section>
+<h2 id="part-3">Register a candidate and load its exact version</h2>
+<p><a href="https://www.youtube.com/watch?v=tVskbekONlw&amp;t=3541s" rel="noopener" target="_blank">Watch registry and aliases, 59:01–1:13:36</a>. Then follow <a href="https://mlflow.org/docs/latest/ml/model-registry/workflow/" rel="noopener" target="_blank">the registry guide with screenshots</a>.</p>
+<ol><li>Open the better run’s logged model. Choose <strong>Register model</strong> and create a registered model named <code>iris-classifier</code>.</li>
+<li>Open its version in the registry. Record the assigned version and the source run ID. A run ID identifies the experiment execution. A version number belongs to one registered model name.</li>
+<li>On the version row, assign the alias <code>candidate</code>. It’s a movable label. Resolve it once and use the numbered version for a reproducible load.</li></ol>
+<p>Save as <code>verify.py</code> in the same folder. Load only your own trusted model.</p>
+<pre><code>import mlflow
+import mlflow.sklearn
+from mlflow import MlflowClient
+from sklearn.datasets import load_iris
+
+mlflow.set_tracking_uri("http://127.0.0.1:5050")
+client = MlflowClient()
+name = "iris-classifier"
+version = client.get_model_version_by_alias(name, "candidate")
+uri = f"models:/{name}/{version.version}"
+model = mlflow.sklearn.load_model(uri)
+iris = load_iris(as_frame=True)
+row = iris.data.iloc[[0]]
+label = int(model.predict(row)[0])
+print(uri, version.run_id, iris.target_names[label])</code></pre>
+<pre><code>.\.venv\Scripts\python.exe verify.py</code></pre>
+<p>Expect the versioned URI, a source run identifier and <code>setosa</code> for the first row. That’s a smoke test. It confirms one prediction after reload. For export parity, compare all validation predictions with those from the fitted model.</p>
+<aside><strong>Rehearse a rollback without deploying.</strong> Register the other run as another version of the same model. Move the candidate alias and rerun the script. Check that the URI changes. Restore the first alias assignment. The first flower can receive the same answer from both models, so check version identity too.</aside>
+<p>Close the local server with Ctrl+C after the exercise. The database and artifact files remain in the lab folder. Restart in the same directory with the same settings to inspect them later.</p>
+</section>
+<section>
+<h2 id="part-4">Connect the lab to real project code</h2>
+<p>Krish Naik’s <a href="https://www.youtube.com/watch?v=pxk1Fr33-L4" rel="noopener" target="_blank">end-to-end MLOps project</a> shows where the pieces fit. Watch these sections out of order if you already know the Python basics. The 2023 examples predate MLflow 3. Use the current registry workflow above for commands.</p>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=pxk1Fr33-L4&amp;t=3809s" rel="noopener" target="_blank">1:03:29 · Data validation</a> — What must be checked before scores can be compared?</li>
+<li><a href="https://www.youtube.com/watch?v=pxk1Fr33-L4&amp;t=5353s" rel="noopener" target="_blank">1:29:13 · Model trainer</a> — Which values would you log as parameters, metrics and files?</li>
+<li><a href="https://www.youtube.com/watch?v=pxk1Fr33-L4&amp;t=7164s" rel="noopener" target="_blank">1:59:24 · Prediction pipeline</a> — Which transformations must be identical when serving a request? Stop before the EC2 section.</li>
+<li><a href="https://www.youtube.com/watch?v=qIBacmPg1qY" rel="noopener" target="_blank">Optional Hindi walkthrough · Krish Naik on MLflow and DagsHub</a> — Compare a hosted endpoint with your local tracking URI. No hosted account is needed for this chapter.</li>
+</ul>
+<p><a href="https://www.youtube.com/watch?v=tVskbekONlw&amp;t=4416s" rel="noopener" target="_blank">Bridge to class 3 · model URIs and HTTP serving, 1:13:36–1:22:42</a>. Draw a line between the tracking server that stores experiments and a prediction API that serves traffic.</p>
+</section>
+<section>
+<h2 id="part-5">Questions to practise aloud</h2>
+<details><summary>We already have Git and a container registry. Why add MLflow?</summary><p>Git identifies the code. An image digest identifies a build. MLflow ties a particular run to its settings, scores and model. Put all three identifiers in the release record so a responder can follow the trail in either direction.</p></details>
+<details><summary>If MLflow goes down, do all predictions fail?</summary><p>A worker with the model in memory can keep answering if it has no other runtime dependency on MLflow. New Pods that fetch a model at startup may fail readiness. Protect the existing replicas and inspect startup logs before rolling out more changes.</p></details>
+<details><summary>Why did moving an alias leave the API unchanged?</summary><p>The worker still has the old model loaded. A release controller or explicit reload must fetch the selected version and verify it. For a baked-in model, build and deploy a new image.</p></details>
+<details><summary>The UI is empty. Where do I start?</summary><p>Print <code>mlflow.get_tracking_uri()</code> in the client. Compare it with the server URL, experiment and time filter. Inside a Pod, 127.0.0.1 means that Pod. Use a reachable authenticated server address in the cluster.</p></details>
+<details><summary>What should go into prediction telemetry?</summary><p>Record the resolved version, request identifier, status and duration. Use traces for individual requests and aggregate metrics for rates. Keep customer inputs and responses out of routine logs. A governed audit store needs explicit access controls and retention rules. A training run per request would add overhead and obscure experiment history.</p></details>
+<aside><strong>Ready to teach?</strong> Pick one model in the UI. Without notes, point to its source run, a mistake it made, the exact version you would deploy and the evidence you would check after release.</aside>
+</section>
+<section><h2 id="part-6">MLflow rehearsal</h2><p><b>Rehearse privately</b> · Complete all four sessions below. Then try the failure drills at the end before moving to Kubeflow.</p>
+<ol><li><b>Trace the storage.</b> Draw client → tracking server → metadata database and artifact store. Locate errors.json for the better run. Explain why a database backup alone may leave you without the model file.</li>
+<li><b>Test a cold start.</b> Load the numbered model. Stop your local tracking server and predict again in that same process. Then attempt a fresh registry lookup. Predict which action needs the server before you try it. Restart the server with the same database and artifact location.</li>
+<li><b>Practise promotion.</b> Register both versions. Move the candidate alias, record the version it resolves to and compare that to a previously loaded model. An already-running process keeps its loaded object until it reloads.</li>
+<li><b>Verify the boundary.</b> Compare the MLflow model signature with the API request. The tracking example accepts named DataFrame columns. The local API uses an ordered array and a separate joblib bundle. A release must adapt and test the interface before swapping these.</li></ol>
+<p><b>Ready to teach when</b> you can recover the model using a run ID and version, explain what a server outage breaks, and name the evidence you would retain for a release.</p></section><section class="finish"><small>TEACH IT BACK</small><h2>The candidate alias moved this morning. Which version is serving traffic?</h2><details><summary>Check your explanation</summary><p>Check the loaded version on the running service and match it to the release record. A moving alias only tells you what a new lookup would resolve to.</p></details><p>Now that you can identify the model, make it available to a client.</p><a href="../index.html#lesson-02">Review progress →</a></section></main></body></html>

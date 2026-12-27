@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Operate the prediction API on Kubernetes</title>
+<link href="study.css" rel="stylesheet"/><script defer="" src="study.js"></script>
+</head><body><main>
+<small class="eyebrow">LESSON 04 / 08   ·   OPERATE ON KUBERNETES</small><h1>Operate the prediction API on Kubernetes</h1><div class="brief"><p class="lead">Traffic rises. The service stays available, but a new release changes a familiar prediction.</p><a class="watch" href="https://www.youtube.com/watch?v=c_CzCsCnWoU&amp;t=2768s" rel="noopener" target="_blank">▶ Watch first · Kubernetes serving path · 46:08 ↗</a><p class="hint">Try the scaling calculator first. The full lab needs Docker Desktop, kind and kubectl. Live CPU autoscaling also needs resource metrics.</p><a class="pack" href="../index.html#study-tools">Offline lessons, setup and progress →</a></div><nav aria-label="Lesson contents" class="jump"><b>In this lesson</b><a href="#part-1">Watch with a question in mind</a><a href="#part-2">Draw the serving path</a><a href="#part-3">Bring up the local API</a><a href="#part-4">Prove one prediction first</a><a href="#part-5">Handle several requests at once</a><a href="#part-6">Calculate the HPA decision</a><a href="#part-7">Trace a slow prediction and audit the decision</a><a href="#part-8">Rehearse an incorrect release</a><a href="#part-9">Diagnose before you change anything</a></nav>
+<section>
+<h2 id="part-1">Watch with a question in mind</h2>
+<ol>
+<li><a href="https://www.youtube.com/watch?v=c_CzCsCnWoU&amp;t=2768s" rel="noopener" target="_blank">ML deployment workshop · 46:08–50:34</a> · Draw the Pod, Deployment and Service. Which one receives a stable address?</li>
+<li><a href="https://www.youtube.com/watch?v=c_CzCsCnWoU&amp;t=3034s" rel="noopener" target="_blank">Deployment YAML · 50:34–1:08:36</a> · Pause when the selector appears. What must match?</li>
+<li><a href="https://www.youtube.com/watch?v=c_CzCsCnWoU&amp;t=4116s" rel="noopener" target="_blank">Metrics Server and HPA · 1:08:36 onward</a> · Follow the control loop. Our CPU target and maximum differ from the video.</li>
+<li><a href="https://www.youtube.com/watch?v=pI_pMsuazqw&amp;t=149s" rel="noopener" target="_blank">Optional second HPA demo · 2:29 onward</a> · Watch the load test. Skip the cloud setup.</li>
+<li><a href="https://www.youtube.com/watch?v=V73epusiE5Y" rel="noopener" target="_blank">FastAPI observability with OpenTelemetry and Grafana</a> · Look for the link between a slow request, its trace and the corresponding log.</li>
+</ol></section>
+<section>
+<h2 id="part-2">Draw the serving path</h2>
+<aside>Client → gateway or load balancer → Service routing → a ready Pod on port 8000 → FastAPI validation → ordered inputs → loaded model → species, version, Pod and request ID</aside>
+<p>The Deployment keeps the desired number of replicas running through a ReplicaSet. The Service selects Pods by label. EndpointSlices describe the available backends and their readiness. The Service exposes port 80 and targets the app on 8000. A stable Service address survives changes in Pod IPs.</p>
+<p>A gateway can send traffic directly to the backends it discovers through a Service. The diagram is a logical route, not a guarantee of a separate network hop at each arrow. A client inside this namespace can call <code>http://iris/predict</code>.</p>
+<h3>Which address should a client use?</h3>
+<table><thead><tr><th>Caller</th><th>Route</th><th>Check</th></tr></thead><tbody>
+<tr><td>You, on your laptop</td><td>Port forward to one Pod</td><td>Does the selected copy answer?</td></tr>
+<tr><td>Another service</td><td>Service DNS and ClusterIP</td><td>Are the intended replicas ready and reachable?</td></tr>
+<tr><td>External client</td><td>Managed load balancer or Gateway with an HTTPRoute</td><td>Is a controller installed? Verify DNS, TLS, authentication, payload limits, timeouts and rate limits.</td></tr>
+</tbody></table>
+<p>For a public design, route only the intended API paths. Keep health and metrics interfaces internal. A Service of type LoadBalancer needs a supporting implementation. An ordinary local kind cluster does not provision a cloud load balancer on its own.</p>
+</section>
+<section><h2 id="part-3">Bring up the local API</h2>
+<p>Open PowerShell in the extracted lab folder. Start Docker Desktop and install kind and kubectl first. If Class 3 left a container on host port 8080, free that port or pick a different local port and adjust the calls below. Inspect <a href="../lab/app.yaml">app.yaml</a> before applying it.</p>
+<pre><code># Start in the extracted lab folder
+docker build -t iris-api:v1 .
+kind get clusters
+# Create only if iris-study is absent. Keep your current context.
+kind create cluster --name iris-study --kubeconfig "$env:TEMP\iris-study-lab.yaml"
+$env:KUBECONFIG = "$env:TEMP\iris-study-lab.yaml"
+if ((kubectl config current-context) -ne "kind-iris-study") { throw "Select the iris-study lab cluster first" }
+kind load docker-image iris-api:v1 --name iris-study
+kubectl create namespace iris --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f app.yaml
+kubectl -n iris rollout status deployment/iris --timeout=120s
+kubectl -n iris get pods -o wide
+kubectl -n iris get service iris
+kubectl -n iris get endpointslices -l kubernetes.io/service-name=iris</code></pre>
+<aside>If reusing an existing cluster, replace the creation step with <code>kind export kubeconfig --name iris-study --kubeconfig "$env:TEMP\iris-study-lab.yaml"</code>. In each new PowerShell terminal, set <code>$env:KUBECONFIG = "$env:TEMP\iris-study-lab.yaml"</code> and check the current context is <b>kind-iris-study</b> before any changes. The environment override lasts for that terminal session.</aside>
+<p>Expected starting state: two ready Pods with separate IPs. If the image exists on your laptop but a node cannot start it, confirm it was loaded into this cluster and inspect the image pull policy. An image loaded locally needs a policy that allows using the cached copy.</p>
+<h3>What makes a Pod ready?</h3>
+<ul>
+<li><b>Startup</b> gives a slow process time to initialize. When configured, it delays liveness and readiness checks until it succeeds. Repeated startup failure can restart a container.</li>
+<li><b>Readiness</b> answers “Can this replica accept a request?” Keep it false until the model loads and a lightweight warm-up passes. A failed readiness check removes the replica from normal Service routing.</li>
+<li><b>Liveness</b> answers “Is this process stuck?” Repeated failure triggers a restart. Avoid restarting every replica because a shared dependency is temporarily unavailable.</li>
+</ul>
+<p>Keep expensive quality checks outside probe handlers. A probe should never run the evaluation dataset on every tick. Compare the above design with the probes actually present in the manifest.</p>
+</section>
+<section><h2 id="part-4">Prove one prediction first</h2>
+<p>In terminal A, leave this running.</p>
+<pre><code>kubectl -n iris port-forward service/iris 8080:80</code></pre>
+<p>In terminal B, use the same lab directory and context. Send the known Class 3 request.</p>
+<pre><code>$base = 'http://127.0.0.1:8080'
+$body = '{"measurements":[6.1,3.0,4.9,1.8]}'
+Invoke-RestMethod "$base/live"
+(Invoke-WebRequest "$base/ready").StatusCode
+$answer = Invoke-RestMethod "$base/predict" -Method Post -ContentType 'application/json' -Body $body
+$answer
+(Invoke-WebRequest "$base/metrics").Content</code></pre>
+<p>Record <code>species</code>, <code>version</code>, <code>pod</code> and <code>request_id</code>. The expected v1 species for this row is <b>virginica</b>. This checks a known response on one instance. A full evaluation needs independent labelled examples.</p>
+<aside><b>Classroom trap</b> · <a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_port-forward/" rel="noopener" target="_blank">kubectl port-forward</a> picks one Pod even when you name a Service. It stops when that Pod terminates. A broken forward does not establish that the Service went down.</aside>
+</section>
+<section><h2 id="part-5">Handle several requests at once</h2>
+<p>Concurrency counts work in progress. Throughput counts completions per second. Latency is the time each request spends waiting and running. Eight client workers can keep eight requests outstanding. They do not create eight API processes.</p>
+<pre><code># Start in the extracted lab folder
+python load.py --requests 200 --workers 1
+python load.py --requests 200 --workers 8</code></pre>
+<p>Use the first run to warm up. Repeat under identical conditions. Record successes, errors, requests per second and p95 latency, the value at or below which roughly 95% of measured requests finish. This script calculates p95 for successful requests only. Always read the error count beside it. A faster average can hide a slower tail. These results include port-forward overhead.</p>
+<h3>Now exercise the actual Service</h3>
+<p>Run this bounded test from inside the cluster. The temporary client uses the same image and namespace, but runs the load script instead of starting another API. It exits when the requests finish.</p>
+<pre><code>kubectl -n iris run iris-client --rm -i --restart=Never --image=iris-api:v1 --image-pull-policy=IfNotPresent --command -- python load.py --url http://iris/predict --requests 2000 --workers 8</code></pre>
+<p>Compare the reported Pod identities or inspect request counts on individual Pods. TCP connections are commonly assigned a backend when established. Connection reuse can concentrate requests on one replica. Equal request counts per Pod are not guaranteed. Changing from port forwarding to an in-cluster client changes the network path, so compare performance within each setup.</p>
+<details><summary>Why might eight workers make p95 worse?</summary><p>More requests can spend time waiting for CPU, a thread, a model lock or a downstream pool. Mark queue and inference time separately. With CPU-bound Python, declaring a route async does not create compute capacity. Additional workers can increase memory use because each process may load its own model.</p></details>
+</section>
+<section><h2 id="part-6">Calculate the HPA decision</h2>
+<p>Inspect <a href="../lab/hpa.yaml">hpa.yaml</a>. The case uses a CPU request of 100 millicores per Pod, a limit of 500m, a utilization target of 60% and a range of two to six replicas. For one API container per Pod, the target corresponds to 60m per Pod. CPU utilization here is relative to the <b>request</b>, not the limit.</p>
+<aside><b>Try it</b> · Two replicas each request 100m. Move their mean measured usage and predict how many replicas the controller would ask for.
+<p><label for="cpu04">Average CPU per Pod <output id="value04">120m</output></label><br/><input id="cpu04" max="240" min="0" step="5" style="width:95%" type="range" value="120"/></p>
+<p aria-live="polite" id="result04">2 × 120% ÷ 60% = 4. Simplified target: 4 Pods.</p>
+<small>Start from two replicas for each calculation. This illustration rounds up and applies the bounds. Actual scaling also considers tolerance, missing metrics, readiness, timing and policy.</small></aside>
+<script>
+(()=>{const slider=document.getElementById('cpu04');slider.oninput=()=>{const n=Number(slider.value),raw=2*n/60;document.getElementById('value04').textContent=n+'m';document.getElementById('result04').textContent='2 × '+n+'% ÷ 60% ≈ '+Number(raw.toFixed(2))+'. Simplified target: '+Math.max(2,Math.min(6,Math.ceil(raw)))+' Pods.'}})()
+</script>
+<p>The controller adjusts desired replicas. The scheduler still needs capacity. A new Pod has to start and load the model before it can help. Sudden bursts may need spare capacity, a bounded queue and backpressure as well as scaling.</p>
+<h3>Check the metrics dependency first</h3>
+<pre><code>kubectl get apiservice v1beta1.metrics.k8s.io
+kubectl -n iris top pods</code></pre>
+<p>If these fail, the base deployment still works. A fresh kind cluster often lacks the resource metrics API. Use a compatible <a href="https://github.com/kubernetes-sigs/metrics-server#installation" rel="noopener" target="_blank">Metrics Server release</a> in the local cluster. Check its prerequisites and kubelet certificates. A healthy <code>/metrics</code> response from FastAPI does not supply the HPA CPU metric.</p>
+<pre><code>kubectl -n iris apply -f hpa.yaml
+kubectl -n iris get hpa --watch</code></pre>
+<p>Leave the watch open. Repeat the in-cluster test from another terminal. Check <code>kubectl -n iris describe hpa</code> for events. A small Iris request may finish too quickly to trigger a scaling cycle. Report what you observed. For a sustained demonstration, use the <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/" rel="noopener" target="_blank">official CPU load walkthrough</a> in a separate sandbox.</p>
+<details><summary>What if latency is high but CPU is low?</summary><p>Investigate queue wait, downstream timeouts, throttling and GPU saturation. A queue depth or in-flight metric may fit better if extra replicas can drain that queue. Custom metrics need a supported adapter. Adding Pods will not fix an overloaded shared database.</p></details>
+</section>
+<section><h2 id="part-7">Trace a slow prediction and audit the decision</h2>
+<p>Right after a prediction, find the synthetic response in the matching Pod log. The <a href="../lab/api.py">demo API</a> creates an <code>iris.predict</code> span with the request ID and model version. It logs the trace ID and returns the request ID. The depth of history available depends on Pod lifetime and log retention.</p>
+<pre><code>kubectl -n iris logs $answer.pod --tail=200 | Select-String -SimpleMatch $answer.request_id
+(Invoke-WebRequest "$base/metrics").Content -split "\n" | Select-String '^iris_'</code></pre>
+<p>The counter measures successful predictions. The histogram times the model call, excluding networking and queueing. The Kubernetes manifest leaves span export off. Run Class 3 with <code>SHOW_SPANS=1</code> for console traces. Do not assume there is a Collector or a dashboard already running.</p>
+<p>OpenTelemetry instruments and exports signals. The Collector can receive, process and forward them. A backend stores and queries them. The following trace is an instrumentation plan. A metrics endpoint alone does not create this trace.</p>
+<pre><code>POST /predict       110 ms   illustrative request
+  validate            2 ms
+  wait for worker    80 ms
+  prepare features    5 ms
+  run model          20 ms
+  serialize           3 ms</code></pre>
+<p>Here the queue dominates. Even removing half the model execution time would save only 10 ms. First confirm that the measured wait is attributable to the worker pool. Compare a quiet run and a busy one using the same model version.</p>
+<table><thead><tr><th>Question</th><th>Signal to collect</th></tr></thead><tbody>
+<tr><td>Are users affected?</td><td>Request rate, errors and latency histograms by route and version.</td></tr>
+<tr><td>Where did the time go?</td><td>Spans for preprocessing, queueing, inference and serialization, linked by trace ID.</td></tr>
+<tr><td>Which release answered?</td><td>Structured event with request ID, trace ID, time, Pod, image digest, model version and outcome status.</td></tr>
+<tr><td>Was the answer correct?</td><td>Join a permitted prediction record with its later ground truth and compare quality by version.</td></tr>
+</tbody></table>
+<p>Keep unique request IDs out of metric labels. Sampled traces can miss a request. If every prediction needs an audit record, design a separate durable event path with access controls, retention and delivery checks. Do not log raw features, prompts or customer replies by default. Record only the fields required and approved for that purpose.</p>
+<p>Read <a href="https://opentelemetry.io/docs/concepts/signals/" rel="noopener" target="_blank">OpenTelemetry signals</a> and compare them with the <a href="https://github.com/kubernetes-sigs/metrics-server" rel="noopener" target="_blank">resource metrics pipeline</a>.</p>
+</section>
+<section><h2 id="part-8">Rehearse an incorrect release</h2>
+<p>This is a deliberate failure in the disposable <b>iris-study</b> environment only. The v2 exercise uses a shallower tree. In a real release, run the evaluation gate before sending user traffic. Start with v1 and save its known prediction.</p>
+<pre><code>if ((kubectl config current-context) -ne "kind-iris-study") { throw "Select the iris-study lab cluster first" }
+kubectl -n iris rollout history deployment/iris
+docker build --build-arg VERSION=v2 -t iris-api:v2 .
+kind load docker-image iris-api:v2 --name iris-study
+kubectl -n iris set image deployment/iris api=iris-api:v2
+kubectl -n iris rollout status deployment/iris --timeout=120s</code></pre>
+<p>Restart the port forward after the rollout. In terminal B, resend the same request using <code>$body</code> and compare its version and species. For this sample, the depth-one tree should return <b>versicolor</b> instead of virginica. Kubernetes can complete a rollout with that behaviour because the process is ready. A labelled regression test is what catches the error.</p>
+<pre><code>kubectl -n iris rollout history deployment/iris
+# Only when the preceding revision is the known-good v1
+kubectl -n iris rollout undo deployment/iris
+kubectl -n iris rollout status deployment/iris --timeout=120s
+kubectl -n iris get pods -o wide</code></pre>
+<p>Reconnect the forward and repeat the known request. Confirm the response version and species. A Deployment rollback restores a previous Pod template. If the template downloads a mutable model path, the older Pod may download today's artifact. Pin the model and image independently. If GitOps manages the release, reconcile the desired revision in Git too.</p>
+</section>
+<section><h2 id="part-9">Diagnose before you change anything</h2>
+<details><summary>The Pod is running but the Service has no usable backend.</summary><p>Check Pod labels against the Service selector, the EndpointSlice readiness condition, and the readiness probe. Check that targetPort reaches the API listener. A wrong target port can also leave endpoints present but unreachable.</p></details>
+<details><summary>The HPA shows unknown metrics or new replicas stay Pending.</summary><p>For missing metrics inspect <code>kubectl top pods -n iris</code>, CPU requests and HPA events. For Pending Pods inspect scheduling events, resource requests and node capacity. These are different failures.</p></details>
+<details><summary>Does a rolling update guarantee zero errors?</summary><p>No. Readiness helps route new connections, but in-flight work needs graceful shutdown and enough time to drain. Test request failures during a rollout. Retry only when safe, with a limit and timeout budget.</p></details>
+<details><summary>Do we need Kubeflow because traffic increased?</summary><p>No. Scaling the online API remains a serving problem. Kubeflow Pipelines becomes useful when teams repeatedly prepare data, train, evaluate and publish candidates and need a reproducible record of what ran. A feature request might trigger that workflow. A single prediction should not.</p></details>
+<aside><b>Teach it back</b> · Draw both paths from memory. Show one known prediction, explain why port forwarding can mislead a load test, calculate a replica target and demonstrate a safe return to a known version. Keep observed measurements separate from the examples on this page.</aside>
+<p>Reference shelf · <a href="https://kind.sigs.k8s.io/docs/user/quick-start/" rel="noopener" target="_blank">kind</a> · <a href="https://kubernetes.io/docs/concepts/services-networking/service/" rel="noopener" target="_blank">Service</a> · <a href="https://kubernetes.io/docs/concepts/services-networking/gateway/" rel="noopener" target="_blank">Gateway</a> · <a href="https://kubernetes.io/docs/concepts/workloads/pods/probes/" rel="noopener" target="_blank">Probes</a> · <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" rel="noopener" target="_blank">HPA algorithm</a> · <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/" rel="noopener" target="_blank">Rollouts</a></p>
+</section><section class="finish"><small>TEACH IT BACK</small><h2>Why could eight requests through a port forward give a misleading picture of load balancing?</h2><details><summary>Check your explanation</summary><p>A Service port forward normally selects one Pod. Send requests to the Service from inside the cluster and inspect the responding Pod names.</p></details><p>You have recovered from an incident. Now decide which checks should run before the next release.</p><a href="../index.html#lesson-04">Review progress →</a></section></main></body></html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Train, evaluate and export an Iris classifier</title>
+<link href="study.css" rel="stylesheet"/>
+<script defer="" src="study.js"></script>
+<style>
+#predictor{border:1px solid #91b9b1;border-radius:14px;padding:clamp(12px,3vw,24px);margin:20px 0}
+#predictor .meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:16px}
+#predictor input{display:block;box-sizing:border-box;width:100%;accent-color:#136358}
+#predictor .step{padding:12px;margin:5px 0;border-left:4px solid #197567;background:#edf5f2;color:#193d37}
+#predictor .step.off{border-color:#bbc2c6;background:#f3f3f3;color:#505b60}
+#predictor .result{background:#173b40;color:#fff;border-radius:6px;padding:12px;font-weight:600}
+#predictor button{padding:8px 12px;border-radius:6px;border:1px solid #49766b;background:#fff;color:#13534d;font:inherit;cursor:pointer;margin:4px 6px 4px 0}
+#formats01 td,#formats01 th{vertical-align:top;overflow-wrap:anywhere;text-align:left;padding:10px 6px}
+#formats01{table-layout:fixed;width:100%;font-size:.95em}
+@media(max-width:600px){#formats01 td,#formats01 th{display:block;padding:3px 0}#formats01 tr{display:block;border-top:1px solid #c5d8d4;padding:10px 0}#formats01 thead{display:none}#formats01 td:last-child:before{content:"Check · ";font-weight:600}}
+</style>
+</head>
+<body><main><small class="eyebrow">LESSON 01 / 08   ·   TRAIN AND EXPORT</small><h1>Train, evaluate and export an Iris classifier</h1><div class="brief"><p class="lead">A team hands you a model file and asks you to put it behind an API. How will you know it still works after deployment?</p><a class="watch" href="https://www.youtube.com/watch?v=YyvdWDIpafM" rel="noopener" target="_blank">▶ Watch first · Export and reload a Python model ↗</a><p class="hint">A browser is enough for the first exercise. Use Python 3.12 and PowerShell for the lab.</p><a class="pack" href="../index.html#study-tools">Offline lessons, setup and progress →</a></div><nav aria-label="Lesson contents" class="jump"><b>In this lesson</b><a href="#part-1">Follow one request</a><a href="#part-2">Three questions to ask about any artifact</a><a href="#part-3">Which format should I ask for?</a><a href="#part-4">Lab · Export, reload and compare</a><a href="#part-5">Rehearse a production handoff</a></nav>
+<section>
+<h2 id="part-1">Follow one request</h2>
+<p>Training has already learned the rules in this example. The saved tree contains questions about measurements and the class counts or proportions at each leaf. Prediction means following the rules to a leaf, then mapping its winning class to a species name. Predicting a new flower leaves the learned rules unchanged.</p>
+<ol>
+<li><b>Load once per worker.</b> Load the approved model version, its dependencies and the ordered class names. Check a known example before accepting traffic.</li>
+<li><b>Validate each request.</b> Require four measurements in centimetres. Convert named fields to the exact training order. Our example starts with sepal length 6.1, sepal width 3.0, petal length 4.9 and petal width 1.8.</li>
+<li><b>Build the batch.</b> A single example becomes <code>[[6.1, 3.0, 4.9, 1.8]]</code>. Its shape is <code>(1, 4)</code>, meaning one row and four features. A batch of 32 rows would have shape <code>(32, 4)</code>.</li>
+<li><b>Compute and decode.</b> The tree returns class ID <code>2</code>. The label map converts that ID to <code>virginica</code>. The API can attach the deployed version and a request ID.</li>
+</ol>
+<div id="predictor">
+<h3>Trace the two decisions</h3>
+<p>Change the measurements. The depth-two tree fitted in our <a href="../iris_lab.py">Iris exercise</a> uses only the two petal fields. This browser illustration uses its rounded thresholds and inputs in tenths of a centimetre.</p>
+<div class="meters">
+<label>Petal length · <output for="plen" id="lenOut">4.9</output> cm<input id="plen" max="7" min="0.1" step="0.1" type="range" value="4.9"/></label>
+<label>Petal width · <output for="pwid" id="widOut">1.8</output> cm<input id="pwid" max="5" min="0.1" step="0.1" type="range" value="1.8"/></label>
+</div>
+<p><button id="badFields" type="button">Swap the two fields</button><button id="restoreRow" type="button">Restore original</button></p>
+<div aria-live="polite">
+<div class="step" id="firstRule"></div><div class="step" id="secondRule"></div><div class="result" id="prediction"></div>
+</div>
+<noscript>Petal length exceeds 2.45 cm and width exceeds 1.65 cm, so this tree returns virginica. Swap them and the first rule returns setosa.</noscript>
+</div>
+<p><b>Why keep four inputs?</b> Four fields are part of the fitted model’s interface. This tree uses two internally, but a replacement model might use all four. Dropping columns at the API layer can break compatibility.</p>
+<p><b>How does a neural network differ?</b> Instead of branching, it transforms arrays of numbers through layers using learned weights. For example, an image classifier might produce three raw scores. The serving code must know whether those are raw scores, probabilities or already-decoded labels before applying any conversion.</p>
+</section>
+<section>
+<h2 id="part-2">Three questions to ask about any artifact</h2>
+<p><b>What task does it perform?</b> A model can take the same picture and return a label, object locations or a caption. The task determines the response and what a correct answer looks like.</p>
+<p><b>How is it saved?</b> A file may contain only learned numbers, a Python object with fitted transformations, or an executable computation graph with its parameters. A file extension alone does not establish the contents.</p>
+<p><b>What runs it?</b> The runtime executes the prediction. An HTTP server receives requests. A container packages the software. A single process can combine the first two roles.</p>
+<details><summary>Compare inputs, preprocessing and outputs by task</summary>
+<ul>
+<li><b>Tabular classification.</b> Named fields → category encoding and scaling if used during training → class or score. Keep the fitted encoders. Re-fitting on a live request changes the meaning of the inputs.</li>
+<li><b>Regression.</b> Measurements → numeric prediction. Check whether a price is in rupees or paise. Evaluate error in the same unit as the target.</li>
+<li><b>Time-series forecasting.</b> Timestamped history → predictions for a future interval. Confirm timezone, sample interval, history window and forecast horizon.</li>
+<li><b>Image classification.</b> Bytes → decoded image → resize and normalize → class scores. Check RGB versus BGR and whether channels come first or last.</li>
+<li><b>Detection and annotation.</b> Boxes, classes and scores must map back to the original image dimensions. The application can draw these boxes on an image.</li>
+<li><b>Segmentation.</b> A prediction per pixel forms a mask. Check its resolution and the class ID assigned to each region.</li>
+<li><b>Generation.</b> A prompt may yield text or an image. Preserve decoding settings and preprocessing. Use a rubric to judge variable responses.</li>
+</ul>
+<p>Watch <a href="https://www.youtube.com/watch?v=8rrsGVkcKT4&amp;t=240s" rel="noopener" target="_blank">computer vision tasks at 04:00</a> and <a href="https://www.youtube.com/watch?v=9YrYDqhJdPw&amp;t=143s" rel="noopener" target="_blank">text-to-image generation at 02:23</a>.</p></details>
+</section>
+<section>
+<h2 id="part-3">Which format should I ask for?</h2>
+<p>For the first class, focus on three choices. Keep a trusted Python pipeline in its matching environment, export a supported graph for another runtime, or load weights into the correct architecture. Use the table as a reference when a student brings up a different stack.</p>
+<table id="formats01">
+<thead><tr><th>Artifact</th><th>Typical use</th><th>Before serving</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="https://scikit-learn.org/stable/model_persistence.html" rel="noopener" target="_blank">.pkl / .joblib</a></th><td>Restore a Python object, often a scikit-learn pipeline.</td><td>Use trusted sources only. Loading can execute code. Match the training environment and include custom transformers.</td></tr>
+<tr><th scope="row"><a href="https://keras.io/guides/migrating_to_keras_3/" rel="noopener" target="_blank">.keras / .h5</a></th><td>Save a full Keras model using <code>model.save("model.keras")</code>. HDF5 is a legacy option.</td><td>Determine whether a legacy file holds only weights. Provide custom layer definitions when required.</td></tr>
+<tr><th scope="row"><a href="https://www.tensorflow.org/guide/saved_model" rel="noopener" target="_blank">SavedModel</a></th><td>TensorFlow export directory with callable signatures and supporting files. Use <code>model.export("export_dir")</code> in Keras 3 with TensorFlow.</td><td>Ship the entire directory. Inspect signature names, shapes and data types before sending requests.</td></tr>
+<tr><th scope="row"><a href="https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html" rel="noopener" target="_blank">.pt / .pth</a></th><td>A PyTorch state dictionary usually contains parameters and buffers. Other checkpoint contents are possible.</td><td>Recreate the matching architecture, load trusted weights, call <code>eval()</code> and use inference mode. Evaluation mode controls layers such as dropout. Inference mode avoids recording gradients.</td></tr>
+<tr><th scope="row"><a href="https://onnxruntime.ai/docs/get-started/with-python.html" rel="noopener" target="_blank">.onnx</a></th><td>Exchange a computation graph between supported tools. Execute it with a runtime such as ONNX Runtime.</td><td>Check the operator set, supported hardware provider, shapes and any external weight files. Compare predictions after conversion.</td></tr>
+<tr><th scope="row"><a href="https://huggingface.co/docs/safetensors/en/index" rel="noopener" target="_blank">.safetensors</a></th><td>Store named tensors. Common in model repositories.</td><td>Include the model configuration and implementation. Language models also need the correct tokenizer and prompt template.</td></tr>
+<tr><th scope="row"><a href="https://huggingface.co/docs/hub/gguf" rel="noopener" target="_blank">.gguf</a></th><td>Weights and metadata for compatible runtimes such as llama.cpp. Many releases use reduced precision.</td><td>Verify architecture support, quantization type, memory demand and quality after quantization.</td></tr>
+<tr><th scope="row"><a href="https://developers.google.com/edge/litert/conversion/overview" rel="noopener" target="_blank">.tflite</a></th><td>Deploy supported workloads on mobile or edge devices with LiteRT.</td><td>Check supported operations and test latency and quality on the target device.</td></tr>
+<tr><th scope="row"><a href="https://docs.nvidia.com/deeplearning/tensorrt/latest/inference-library/advanced.html" rel="noopener" target="_blank">TensorRT engine</a></th><td>A compiled execution plan for NVIDIA hardware.</td><td>Verify GPU and runtime compatibility. Keep the source model and build settings so you can rebuild the engine.</td></tr>
+</tbody></table>
+<aside><b>Common trap.</b> Renaming a file never converts it. Even a successful conversion may leave out the code that turns a raw request into a usable tensor. Test the entire request path, including preprocessing and label decoding.</aside>
+<h3>Video route for export formats</h3>
+<ol>
+<li><a href="https://www.youtube.com/watch?v=jwhSLGmBEpU&amp;t=55s" rel="noopener" target="_blank">Pickle and joblib · 00:55–02:24</a>. Where is the Python object saved? What needs to exist in the receiving environment?</li>
+<li><a href="https://www.youtube.com/watch?v=lRBsmnBE9ZA" rel="noopener" target="_blank">ONNX Runtime · Converting models to ONNX</a>. Follow the scikit-learn conversion first. Return for the PyTorch and TensorFlow examples if needed.</li>
+<li><a href="https://www.youtube.com/watch?v=CUpUPY5g8NE&amp;t=163s" rel="noopener" target="_blank">TensorFlow Serving · 02:43–06:54</a>. Follow the export directory into Docker and the REST call. Use the Keras 3 export method above for current code.</li>
+<li><a href="https://www.youtube.com/watch?v=1XFa2L7tBGM" rel="noopener" target="_blank">ONNX Runtime · Camera to prediction</a>. Spot the boundary between preprocessing an image and running a model.</li>
+<li>Optional for Class 8 · <a href="https://www.youtube.com/watch?v=vW30o4U9BFE" rel="noopener" target="_blank">GGUF and post-training quantization</a>. Focus on why precision and memory change together.</li>
+</ol>
+</section>
+<section><h2 id="part-4">Lab · Export, reload and compare</h2><p>Open PowerShell in the extracted lab folder. The commands below create a separate Python environment the first time. If you already created it, skip the environment setup and installation lines.</p><pre># Start in the extracted lab folder
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe export.py v1
+.\.venv\Scripts\python.exe ..\handoff.py</pre><p>The first script fits a depth-two tree on 120 rows, checks 30 held-out examples and saves iris.joblib. The second independently recreates the model and checks its export. Expect 28 correct answers, 30 unchanged predictions after reload and 20 changed answers after swapping the last two fields. The lab label v1 is separate from any MLflow version.</p></section><section>
+<h2 id="part-5">Rehearse a production handoff</h2>
+<p>From the extracted course folder, run the <a href="../handoff.py">local exercise</a>. It creates its own trusted example in a temporary directory, reloads it and records a <a href="../contract.json">comparison report</a>. You do not need to download a model.</p>
+<pre><code>python handoff.py</code></pre>
+<ol>
+<li><b>Export parity.</b> All 30 reloaded predictions match the original in our run. For floating-point outputs, agree on numerical tolerances and check decisions near thresholds too.</li>
+<li><b>Input contract.</b> Swapping the petal fields changes 20 of 30 predictions in this fixture. Both arrays still have four numbers. Add test cases for field mapping, valid ranges, units and missing values.</li>
+<li><b>Model quality.</b> Open the <a href="../start.html">Iris explorer</a> at depth 2. Against actual labels, 28 of 30 answers are right. Both observations can be true because reproducing a model also reproduces its mistakes.</li>
+</ol>
+<p>For a release, ask for the approved model version, artifact digest and trusted source, runtime versions, fitted preprocessing, feature contract, label map, test examples, quality baseline and latency target. Keep customer data out of the demo.</p>
+<h3>Explain it without the page</h3>
+<details><summary>Can we always convert to ONNX and skip Python?</summary><p>Only if the graph can be represented and the runtime supports its operations. External preprocessing or application logic may still require Python or an equivalent implementation. Benchmark the complete path.</p></details>
+<details><summary>Why can the same model return different results after deployment?</summary><p>Start with the deployed version and the exact preprocessed input. Then compare label order, training versus evaluation mode, precision and runtime. For a generative model also inspect sampling settings.</p></details>
+<details><summary>Which prediction should we log?</summary><p>For this exercise, record request ID, model version, latency and status. If auditing requires more, define approved fields, access and retention first. Keep raw requests and personal identifiers out of routine traces.</p></details>
+<aside><b>Ready for Class 2?</b> Explain the difference between a saved file, a loaded model and an endpoint. Then show which experiment produced the artifact. That last question is where MLflow becomes useful.</aside>
+</section>
+<section class="finish"><small>TEACH IT BACK</small><h2>Why do 30 matching predictions after export tell us nothing about the number of correct answers?</h2><details><summary>Check your explanation</summary><p>Parity compares the original model with the exported one. Accuracy compares predictions with known labels. Both models can agree on an incorrect prediction.</p></details><p>A working model is only useful if you can identify it later. Next, give each experiment a history.</p><a href="../index.html#lesson-01">Review progress →</a></section></main>
+<script>
+(()=>{
+const el=id=>document.getElementById(id);
+const x=el('plen'),y=el('pwid');
+function update(){
+ const l=Number(x.value),w=Number(y.value),first=l<=2.45,second=w<=1.65;
+ el('lenOut').value=l.toFixed(1);
+ el('widOut').value=w.toFixed(1);
+ el('firstRule').textContent='1 · Is petal length at most 2.45 cm? '+(first?'Yes. Stop here.':'No. Check the width.');
+ el('secondRule').textContent=first?'2 · Width is unused on this path.':'2 · Is petal width at most 1.65 cm? '+(second?'Yes.':'No.');
+ el('secondRule').classList.toggle('off',first);
+ el('prediction').textContent='[6.1, 3.0, '+l.toFixed(1)+', '+w.toFixed(1)+'] → '+(first?'0 · setosa':second?'1 · versicolor':'2 · virginica');
+}
+x.max='7'; y.max='7';
+x.oninput=y.oninput=update;
+el('badFields').onclick=()=>{const temp=x.value;x.value=y.value;y.value=temp;update()};
+el('restoreRow').onclick=()=>{x.value='4.9';y.value='1.8';update()};
+update();
+})();
+</script>
+</body></html>

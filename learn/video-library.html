@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Model handoff to production · Video workshop</title>
+<style>
+body{max-width:900px;margin:auto;padding:28px 4% 90px;background:#f5f6f2;color:#20343b;font:16px/1.56 system-ui}h1{font:clamp(34px,6vw,52px) Georgia;margin:16px 0}a,b,summary{color:#046559}header{border-top:4px solid #14645a;padding:18px 0}small{font-weight:650;letter-spacing:.05em}section,details,nav{background:white;border:1px solid #d6dfdc;border-radius:14px;padding:18px;margin:12px 0}summary{font-weight:700;cursor:pointer}h2{font-size:21px;margin:8px 0}button,select{font:inherit;border:1px solid #c2ceca;padding:7px;border-radius:7px;background:white;cursor:pointer;color:#154c47}aside{padding:15px;background:#edf4ef;border-radius:10px;margin:10px 0}nav{position:sticky;top:0;box-shadow:0 3px 8px #0001}progress{width:100%;accent-color:teal}article{display:flex;gap:12px;padding:14px 0;border-top:1px solid #ddd}input{width:20px;height:20px;flex:none;accent-color:teal}article a{font-weight:650}article small{color:#705233}p{margin:10px 0}code{overflow-wrap:anywhere}li{margin:8px 0}details{scroll-margin-top:130px}a{overflow-wrap:anywhere}
+</style>
+<header><small>PERSONAL STUDY · DEVOPS &amp; SRE</small><h1>Someone handed me a model.</h1>
+What do I need to run it, expose it safely and prove which version answered a request?
+<p><a href="https://santhoshtoorpu.github.io/mlops001/">Teaching outline</a> · <a href="start.html">Optional ML refresher</a> · <a href="index.html">Study home</a></p></header>
+<section><h2>First, identify the job</h2>
+A model family describes how it works. A task describes what it returns. An artifact format describes how it travels. For instance, a statistical classifier and a neural network can both return a fraud score.
+<p><select aria-label="Model task" id="task"></select></p><aside id="example"></aside>
+<b>Ask the model owner for</b> a trusted artifact, exact runtime versions, preprocessing code, named inputs with units and shapes, output meanings, test examples with expected answers and latency requirements. For generated content, agree on quality checks and generation settings.</section>
+<section><h2>Choose the export path</h2>
+<ul><li><a href="https://scikit-learn.org/stable/model_persistence.html">scikit-learn</a> → trusted joblib or pickle with matching dependencies. Preserve the fitted preprocessing pipeline. Untrusted files can execute code.</li>
+<li><a href="https://keras.io/guides/serialization_and_saving/">Keras</a> → .keras for reloading in Keras. For <a href="https://www.tensorflow.org/guide/saved_model">TensorFlow serving</a>, export a SavedModel and inspect the signature.</li>
+<li>PyTorch → a state dictionary needs the matching architecture. A safetensors file holds tensors. Keep configuration, tokenizer or image processor with the weights.</li>
+<li>ONNX → check operator support, shapes and execution provider before adopting ONNX Runtime. Compare outputs against the original, allowing for numerical tolerances.</li></ul>
+<b>Local experiment</b> · All 30 predictions matched after joblib export and reload. Swap the petal length and width to simulate a client bug.
+<aside id="demo"></aside><button id="swap">Swap the fields</button>
+<p><a href="contract.json">See actual results</a> · <a href="handoff.py">Inspect code</a> · Run <code>python handoff.py</code> from the extracted course folder. The script creates and reloads its own temporary file.</p></section>
+<section><h2>Follow two different flows</h2>
+<aside><b>Release</b> · Data snapshot → pipeline tasks → evaluation → registered version → tagged image → ready Pods</aside>
+<aside><b>Request</b> · Client → Kubernetes Service → ready API Pod → validate fields → preprocess → loaded model → decode output → JSON response</aside>
+<p>The Pod loads the model at startup in this design. An ordinary request never starts a training pipeline. Collect latency, errors and version information. Join predictions with later labels to evaluate quality. A quality alert calls for investigation before retraining or promoting anything.</p>
+<h2>MLflow from zero</h2>
+One experiment groups related attempts. Each attempt is a <b>run</b>. Depth 2 is a parameter, 28/30 correct is a result, and the saved model is an artifact. The tracking server receives logs. A backend store holds metadata and an artifact store holds files.
+<p>The <a href="https://mlflow.org/docs/latest/ml/model-registry/">registry</a> gives a model a name and numbered versions. An alias like <code>champion</code> can point to version 2. Moving it does not automatically reload a running API. Keep the exact version with your image or deployment record.</p>
+<p>Kubeflow Pipelines coordinates tasks. A task can log to MLflow. A pipeline run ID and an MLflow run ID are different identifiers. Record both.</p></section>
+<h2>Seven-day viewing plan</h2>
+<p>Follow the core clips in order. Reproduce each checkpoint before moving on. Extensions are for a second pass. Chapter links start at the relevant point. Stop when you can answer the prompt. The daily labels are a study plan, not a delivery promise.</p>
+<nav><select aria-label="Video filter" id="mode"><option>Core only</option><option>All videos</option><option>Unwatched</option></select> <span id="count"></span><progress id="meter"></progress><div id="save"></div></nav>
+<div id="lessons"></div>
+<p>Checkmarks are stored in this browser where available. Keep rehearsal evidence in your own notes. Video titles below describe the lesson. Chapters were selected from public listings, not full playback. Older interfaces and commands can differ.</p>
+<script>
+const $=id=>document.getElementById(id);
+const cases=[
+['Tabular scoring','Named fields → probability or number. Check units, missing values, category encoding and feature order. Regression might return a price. Classification might return a risk score and a thresholded decision.'],
+['Image classification','Photo → class scores. Verify RGB vs BGR, resize, normalization, tensor layout and label order. A score is not a bounding box.'],
+['Detection and annotation','Photo → boxes, labels and confidence scores. Map coordinates back to the original dimensions. Drawing the boxes is usually a separate rendering step.'],
+['Segmentation','Photo → pixel mask. Preserve the mapping between mask pixels, class IDs and original resolution.'],
+['Caption generation','Image → text. Package the processor and tokenizer. Bound output length and check whether the caption invents details.'],
+['Image generation','Prompt → generated image. Record seed, resolution, steps and model version. Consider queued jobs for slow requests.'],
+['Language generation','Messages → tokens or streamed text. Validate the chat template, count tokens and monitor time to first token and completion latency.']];
+cases.forEach(([name],i)=>$('task').add(new Option(name,i)));$('task').onchange=()=>$('example').textContent=cases[$('task').value][1];$('task').onchange();
+let flipped=false;function demo(){$('demo').textContent=flipped?'[6.1, 3.0, 1.8, 4.9] → setosa. Same numeric shape, wrong order. Across the sample 20 of 30 answers changed.':'[6.1, 3.0, 4.9, 1.8] → virginica. Sepal length, sepal width, petal length, petal width in cm.';$('swap').textContent=flipped?'Restore order':'Swap the fields'}$('swap').onclick=()=>{flipped=!flipped;demo()};demo();
+const course=[['Day 1 · Class 1 · Model handoff and data','Run the field swap above. Explain how you would catch the bug before deployment.','8rrsGVkcKT4|04:00|Vision tasks and outputs|Which task produces a label, a box or a mask?',
+'jwhSLGmBEpU|00:55|Pickle and joblib|Stop at 02:24. Which files and libraries must travel together?',
+'lRBsmnBE9ZA|00:00|Converting models to ONNX|Identify the converter and runtime. What would make conversion unsafe to ship?',
+'CUpUPY5g8NE|02:43|SavedModel to a versioned REST endpoint|Stop at 06:54. Older TensorFlow demo. Use model.export for Keras 3 SavedModel.',
+'aMDSmNyvuJ0|00:00|Data validation with TFX|Identify schema checks versus statistical anomalies. Skip platform setup.',
+'9YrYDqhJdPw|02:23|Text-to-image generation|Why might this API need a queue?|extra',
+'1XFa2L7tBGM|00:00|Camera to ONNX Runtime|Trace one image from capture to label.|extra'],
+['Day 2 · Class 2 · MLflow from scratch','Use the freeCodeCamp clips in sequence. Log two fitted models with different settings, locate their files, register one and resolve its exact version. Use local development data only.',
+'tVskbekONlw|00:00|Why track runs?|Stop at 14:32. What does a Git commit alone leave out?',
+'tVskbekONlw|14:32|Local setup and tracking server|Stop at 24:44. Find the client, server and first run.',
+'tVskbekONlw|24:44|Metadata and artifact storage|Stop at 37:07. What could disappear if only the database is backed up?',
+'tVskbekONlw|37:07|Manual logging|Stop at 44:43. Find one parameter, metric and artifact.',
+'tVskbekONlw|52:46|Automatic logging|Stop at 59:01. Compare the captured fields with manual logging.|extra',
+'tVskbekONlw|59:01|Registry, versions and aliases|Stop at 1:13:36. Identify the exact version behind an alias.',
+'tVskbekONlw|1:13:36|Model URIs and HTTP serving|Stop at 1:22:42. Compare a registry reference to a local file.',
+'TAmZgwPfTXA|00:00|Migrating from stages to aliases|Recognize old tutorials that use production stages.|extra'],
+['Day 3 · Class 3 · FastAPI and Docker','Draw the path of one POST request. Replay the same JSON against the local and containerized endpoints. Try a missing field and a swapped field. Skip the cloud deployment.',
+'jzGzw98Eikk|26:23|Preprocessing and the prediction API|Follow the fitted pipeline into the server. Stop at 51:39.',
+'jzGzw98Eikk|51:39|Calling the service|Inspect the request and response. Stop at 1:12:45.',
+'jzGzw98Eikk|1:12:45|Docker packaging|Stop after local container testing. When does the model load?',
+'V73epusiE5Y|00:00|OpenTelemetry with FastAPI and Grafana|Follow a trace. Separate validation time from inference time.|extra'],
+['Day 4 · Class 4 · Kubernetes operations','Use a local kind cluster. Verify readiness, two replicas and prediction through a Service. Replace one Pod. Check the response version before and after.',
+'c_CzCsCnWoU|07:12|Local kind setup|Stop at 10:28. Confirm your local context.',
+'c_CzCsCnWoU|46:08|Pods, Deployments and Services|Stop at 50:34. Trace traffic from port to container.',
+'c_CzCsCnWoU|50:34|Deploy the API|Stop at 1:08:36. Check selectors, ports and image availability.',
+'c_CzCsCnWoU|1:08:36|Metrics Server and autoscaling|What if request queues grow before CPU usage rises?',
+'NFApeJRXos4|00:00|Service networking|Compare ClusterIP, NodePort and LoadBalancer.|extra',
+'RIc45j1c520|01:05|Production monitoring design|Stop at 06:02. What can accuracy tell you that HTTP errors cannot?'],
+['Day 5 · Class 5 · Map Kubeflow','Draw where pipeline YAML, task containers, metadata and output files live. Use a prepared cluster. Skip the EC2 installation.',
+'7TSiDRjAsF4|13:52|Kubeflow ecosystem and UI|Stop at 20:32. Identify Pipelines and distinguish it from training workloads.',
+'7TSiDRjAsF4|43:55|Storage and metadata|Stop at 45:30. Where would a downstream task find its input?',
+'RZjw7Jzrfmc|00:00|First arithmetic pipeline|Follow a single parameter through the graph.|extra'],
+['Day 5 · Class 6 · Build and debug a pipeline','Compile a two-step greeting pipeline. Submit it to a KFP endpoint. Introduce a bad input and find the failed task. Match the code to the linked KFP v2 guide below.',
+'7TSiDRjAsF4|30:00|Wire components and compile YAML|Stop at 43:55. Distinguish compilation from execution.',
+'7TSiDRjAsF4|1:05:58|Submit a Hello World run|Stop at 1:21:18. Identify the task output in the UI.',
+'7TSiDRjAsF4|1:38:09|Troubleshooting|Where do you look first when a step fails?',
+'Wjx1pMv0aUk|00:00|Iris preprocessing component|Check base image and dependencies.|extra'],
+['Day 6 · Class 7 · Close the release loop','Connect KFP run → MLflow run → registry version → image digest → Pod. Compare a candidate against a fixed baseline. Reject a worse candidate or restore the previous image if already released.',
+'7TSiDRjAsF4|1:22:29|Artifacts and training run|Stop at 1:38:09. Trace the artifact across tasks.',
+'2-xraIdFgyE|00:00|Scoring and comparing pipeline runs|Identify what the KFP UI records versus MLflow.',
+'B_-cMazKQmA|00:00|MLflow registry and rollback|Which version is running after a registry alias changes?',
+'OzjjpeoY-LE|00:00|KServe deployment example|Compare managed Azure infrastructure with your local deployment.|extra'],
+['Day 7 · Class 8 · Monitoring and LLMOps','Rehearse the full demo. Change a support prompt and compare answers on three fixed questions. Record model, prompt version, correctness, latency and cost. Explain a reason to hold back the change.',
+'DCFvZvpDks0|00:00|ML monitoring metrics|Which signals need delayed ground truth?',
+'ImY5-Q97sRw|12:53|LLM monitoring metrics|Track response quality alongside latency.',
+'ImY5-Q97sRw|45:44|Dashboard and feedback|At 56:45 identify how feedback enters the evaluation loop.',
+'EUaR_kcR1UQ|00:00|Prompt registry and judges|What still needs human review?|extra']];
+
+const all=[];let done={};
+try{done=JSON.parse(localStorage.getItem('mlops-v1')||'{}')}catch{}
+course.forEach(([title,lab,...items],i)=>{
+const d=document.createElement('details');d.open=i===0;d.innerHTML='<summary>'+title+'</summary><p><b>Checkpoint</b> · '+lab+'</p>';
+items.forEach(line=>{
+const [id,time,label,tip,extra]=line.split('|'),key=id+time,sec=time.split(':').reduce((n,t)=>60*n+Number(t),0);
+const a=document.createElement('article');a.innerHTML='<input type="checkbox"><div><small>'+(extra?'EXTENSION':'CORE')+' · '+time+'</small><br><a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+id+'&t='+sec+'s">'+label+' ↗</a><br>'+tip+'</div>';
+const box=a.firstChild;box.setAttribute('aria-label','Watched '+label);box.checked=!!done[key];box.onchange=()=>{done[key]=box.checked;try{localStorage.setItem('mlops-v1',JSON.stringify(done))}catch{$('save').textContent='Browser storage unavailable. Record progress in progress.md.'}update()};
+all.push({a,box,extra});d.append(a)
+});$('lessons').append(d)});
+function update(){const mode=$('mode').selectedIndex;let n=0,t=0;all.forEach(({a,box,extra})=>{a.style.display=(!mode&&extra||mode===2&&box.checked)?'none':'flex';if(mode||!extra){t++;if(box.checked)n++}});$('count').textContent=n+' / '+t+' clips watched';$('meter').max=t;$('meter').value=n}
+$('mode').onchange=update;update();
+</script>
+<section><b>When the video differs from your setup</b><p><a href="https://keras.io/guides/migrating_to_keras_3/">Keras export</a> · <a href="https://mlflow.org/docs/latest/ml/tracking/quickstart/">MLflow local tracking</a> · <a href="https://www.kubeflow.org/docs/components/pipelines/getting-started/">KFP SDK and submission</a> · <a href="https://opentelemetry.io/docs/concepts/signals/">Telemetry signals</a></p></section></html>
